@@ -17,6 +17,10 @@ English · [Русский](README.ru.md)
 
 ---
 
+<p align="center">
+  <img src="docs/settings.png" width="800" alt="Dynamic Island settings with a live preview of the idle, compact and expanded states">
+</p>
+
 ## Features
 
 - **The island.** A transparent panel over the notch that never steals focus and lets clicks through everywhere except on the island itself. It expands on hover or on click (your choice) with spring animation, and peeks automatically when the track changes or a timer ends. It follows the notch size on its own, or you can set the size by hand.
