@@ -1,0 +1,195 @@
+/* Dynamic Island — интерфейс острова.
+   Принципы: чёрная форма как у железа, SF Pro, сетка 4 pt, шкала Dynamic Type,
+   цвета ТОЛЬКО из системной палитры Apple (dark appearance) + прозрачности label/fill. */
+
+/* ── Палитра Apple (HIG · System Colors · Dark) ── */
+:root,.di-stage{
+ --sys-red:#FF453A;--sys-orange:#FF9F0A;--sys-yellow:#FFD60A;--sys-green:#30D158;--sys-mint:#63E6E2;--sys-teal:#40C8E0;
+ --sys-cyan:#64D2FF;--sys-blue:#0A84FF;--sys-indigo:#5E5CE6;--sys-purple:#BF5AF2;--sys-pink:#FF375F;--sys-brown:#AC8E68;
+ --sys-gray:#8E8E93;--sys-gray2:#636366;--sys-gray3:#48484A;--sys-gray4:#3A3A3C;--sys-gray5:#2C2C2E;--sys-gray6:#1C1C1E;
+ --label:#FFFFFF;--label-2:rgba(235,235,245,.6);--label-3:rgba(235,235,245,.3);--label-4:rgba(235,235,245,.18);
+ --fill:rgba(120,120,128,.36);--fill-2:rgba(120,120,128,.32);--fill-3:rgba(120,120,128,.24);--fill-4:rgba(120,120,128,.18);
+ --accent:var(--sys-blue);--dur:.45s;--ease:ease;--ear:#000;--ear-open:#000;--nh:32px;--notch-w:186px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:transparent;overflow:hidden;user-select:none;-webkit-user-select:none;
+ font:400 13px/16px -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif;
+ color:var(--label);cursor:default;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+.di-stage{position:absolute;inset:0;overflow:hidden;text-align:left;color:var(--label)}
+.di-calib{position:absolute;top:0;left:50%;transform:translateX(-50%);outline:1.5px solid var(--sys-red);pointer-events:none;display:none;z-index:5}
+.num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+
+/* ── форма ── */
+.di-island{position:absolute;top:0;left:50%;transform:translateX(-50%);transition:width var(--dur) var(--ease),height var(--dur) var(--ease),filter .3s;filter:drop-shadow(0 0 0 transparent)}
+.di-island.shadowed{filter:drop-shadow(0 12px 24px rgba(0,0,0,var(--sh,.5)))}
+.di-ear{position:absolute;top:0;overflow:hidden;pointer-events:none;transition:width var(--dur) var(--ease),height var(--dur) var(--ease)}
+.di-ear.l{left:0}.di-ear.r{right:0}
+.di-ear::before{content:"";position:absolute;inset:0;box-shadow:0 0 0 80px var(--ear);transition:box-shadow .3s}
+.di-ear.l::before{border-top-right-radius:100%}.di-ear.r::before{border-top-left-radius:100%}
+.di-body{position:absolute;top:0;bottom:0;overflow:hidden;background:#000;transition:left var(--dur) var(--ease),right var(--dur) var(--ease),border-radius var(--dur) var(--ease)}
+.di-bg{position:absolute;inset:0;opacity:0;transition:opacity .3s}
+[data-state=expanded] .di-bg{opacity:1}
+/* контент появляется как в iOS: масштаб + размытие + прозрачность */
+.di-layer{position:absolute;top:0;left:50%;transform:translateX(-50%) scale(.9);transform-origin:50% 0;opacity:0;filter:blur(10px);pointer-events:none;transition:opacity .16s,transform .32s,filter .28s}
+[data-state=compact] .di-layer.compact,[data-state=expanded] .di-layer.expanded{opacity:1;filter:none;transform:translateX(-50%) scale(1);transition-delay:.05s}
+
+/* ── символы ── */
+.ico{width:14px;height:14px;flex:none;display:block;color:var(--accent)}
+.ico svg,.btn svg{width:100%;height:100%;display:block}
+
+/* ── compact: слева и справа от выреза ── */
+.cw{display:flex;align-items:center;height:100%;padding:0 12px}
+.cw .mid{flex:none}.cw .slot{flex:1;display:flex;align-items:center;min-width:0}
+.cw .slot.right{justify-content:flex-end}
+.cw .ico{width:16px;height:16px}
+.txt{font-size:13px;line-height:16px;font-weight:600;letter-spacing:-.006em;color:var(--accent);white-space:nowrap}
+
+/* ── обложка и эквалайзер ── */
+.art{position:relative;width:56px;height:56px;border-radius:22%;overflow:hidden;flex:none;
+ background:linear-gradient(160deg,var(--sys-gray3),var(--sys-gray5));
+ box-shadow:inset 0 0 0 .5px rgba(255,255,255,.12);transition:transform .55s cubic-bezier(.3,1.4,.5,1),filter .3s,opacity .3s}
+.art.sm{width:24px;height:24px;border-radius:6px}
+.art span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--label-2)}
+.art span svg{width:42%;height:42%}.art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none}
+.wave{display:flex;align-items:center;gap:2px;height:14px}.wave.lg{height:18px;gap:3px}
+.wave i{display:block;width:3px;height:100%;border-radius:1.5px;background:var(--accent);animation:wv .8s ease-in-out infinite alternate}
+.wave.lg i{width:3.5px;border-radius:1.75px}
+.wave i:nth-child(2){animation-duration:.6s;animation-delay:-.3s}.wave i:nth-child(3){animation-duration:.95s;animation-delay:-.5s}
+.wave i:nth-child(4){animation-duration:.7s;animation-delay:-.1s}.wave i:nth-child(5){animation-duration:.85s;animation-delay:-.4s}
+.wave.off i{animation:none;transform:scaleY(.2)}
+@keyframes wv{from{transform:scaleY(.22)}to{transform:scaleY(1)}}
+
+/* ── страницы: у каждой есть строка заголовка в ряду выреза, дальше контент ── */
+.pages{position:absolute;left:20px;right:20px;top:0;bottom:0}
+.page{position:absolute;inset:0;padding:calc(var(--nh) + 4px) 0 34px;display:flex;flex-direction:column;justify-content:center;
+ opacity:0;pointer-events:none;filter:blur(6px);transition:opacity .28s,transform .45s var(--ease),filter .3s}
+.page.active{opacity:1;pointer-events:auto;filter:none}
+.page[data-open]{cursor:pointer}
+.empty{position:absolute;inset:0;align-items:center;justify-content:center;color:var(--label-2);font-size:15px;line-height:20px;display:none}
+
+.hdr{position:absolute;left:0;right:0;top:0;height:var(--nh);display:flex;align-items:center;justify-content:space-between;gap:calc(var(--notch-w) + 8px)}
+.hl,.hr{display:flex;align-items:center;min-width:0;white-space:nowrap}
+.hl{gap:5px;color:var(--accent);font-size:12px;line-height:16px;font-weight:600;letter-spacing:-.003em}
+.hl>span:last-child{overflow:hidden;text-overflow:ellipsis}
+.hr{justify-content:flex-end;gap:6px;color:var(--label-2);font-size:12px;line-height:16px;font-weight:600;font-variant-numeric:tabular-nums}
+.hl,.hr{flex:1 1 0}
+
+/* ── музыка ── */
+.page[data-page=music]{justify-content:flex-start;padding-bottom:0}
+.m-top{position:relative;height:38px;padding-left:68px}
+.m-top .art{position:absolute;left:0;bottom:0}
+.m-top .wave{position:absolute;right:0;top:calc(-1*var(--nh)/2 - 11px)}
+.no-art .m-top{padding-left:0}.no-art .m-top .art{display:none}
+.meta{min-width:0}
+.title{font-size:15px;line-height:20px;font-weight:600;letter-spacing:-.016em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.artist{font-size:13px;line-height:18px;color:var(--label-2);letter-spacing:-.006em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prog{margin-top:12px}
+.seek{padding:6px 0;cursor:pointer}
+.bar{height:6px;border-radius:3px;background:var(--fill-2);overflow:hidden;transition:transform .2s var(--ease)}
+.seek:hover .bar{transform:scaleY(1.34)}
+.fill{height:100%;background:var(--label);border-radius:3px}
+.times{display:flex;justify-content:space-between;font-size:11px;line-height:13px;font-weight:500;letter-spacing:.006em;font-variant-numeric:tabular-nums;color:var(--label-2)}
+.controls{display:flex;justify-content:center;align-items:center;gap:32px;margin-top:2px}
+.btn{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:48px;height:36px;border-radius:10px;cursor:pointer;color:var(--label);
+ transition:transform .15s var(--ease),opacity .15s,background .15s}
+.btn svg{width:24px;height:24px}
+.btn.big{width:56px}.btn.big svg{width:30px;height:30px}
+.btn:active{transform:scale(.88);opacity:.6}
+@media (hover:hover){.btn:hover{background:var(--fill-3)}}
+.page.paused[data-page=music] .art{transform:scale(.88)}
+.page.dead .controls,.page.dead .prog{opacity:.3;pointer-events:none}
+.page.dead .art{filter:saturate(0);opacity:.7}
+
+/* ── таймер ── */
+.t-row{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.t-big{font-size:48px;line-height:52px;font-weight:600;letter-spacing:-.022em;font-variant-numeric:tabular-nums;color:var(--label)}
+.t-btns{display:flex;gap:12px}
+.btn.rnd{width:44px;height:44px;border-radius:50%;background:var(--fill-2);color:var(--label)}
+.btn.rnd svg{width:20px;height:20px}
+.btn.rnd.acc{background:color-mix(in srgb,var(--accent) 24%,transparent);color:var(--accent)}
+.btn.rnd.acc svg{transform:translateX(.5px)}
+@media (hover:hover){.btn.rnd:hover{background:var(--fill)}.btn.rnd.acc:hover{background:color-mix(in srgb,var(--accent) 34%,transparent)}}
+.t-prog{height:6px;border-radius:3px;background:var(--fill-3);margin-top:16px;overflow:hidden}
+.t-prog i{display:block;height:100%;background:var(--accent);border-radius:3px;transition:width .25s linear}
+.page[data-page=timer].done .t-big{animation:pulse .8s ease-in-out infinite alternate}
+@keyframes pulse{to{opacity:.4}}
+
+/* ── часы ── */
+.k-wrap{text-align:center}
+.k-time{font-size:56px;line-height:60px;font-weight:600;letter-spacing:-.026em;font-variant-numeric:tabular-nums}
+.k-time small{font-size:20px;line-height:24px;font-weight:600;letter-spacing:-.022em;color:var(--label-2);margin-left:4px}
+.k-date{font-size:15px;line-height:20px;letter-spacing:-.016em;color:var(--label-2);margin-top:2px}
+.k-world{display:flex;justify-content:center;margin-top:10px}
+.k-world:empty{display:none}
+.k-world span{display:block;padding:0 16px;font-size:15px;line-height:20px;font-weight:600;letter-spacing:-.016em;font-variant-numeric:tabular-nums}
+.k-world span+span{box-shadow:-.5px 0 0 var(--label-4)}
+.k-world small{display:block;font-size:11px;line-height:13px;font-weight:500;letter-spacing:.006em;color:var(--label-2)}
+.k-date::first-letter{text-transform:uppercase}
+.cal-month{text-transform:capitalize}
+
+/* ── система ── */
+.s-row{display:flex;justify-content:center;gap:64px}
+.gauge{text-align:center}
+.ring{position:relative;width:72px;height:72px;flex:none}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:8}.ring .bgc{stroke:var(--fill-3)}
+.ring .fg{stroke:var(--accent);stroke-linecap:round;transition:stroke-dasharray .25s linear,stroke .25s}
+.g-val{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:17px;line-height:22px;font-weight:600;letter-spacing:-.022em;font-variant-numeric:tabular-nums}
+.g-lbl{margin-top:6px;font-size:13px;line-height:16px;letter-spacing:-.006em;color:var(--label-2)}
+.page.none .s-row{display:none}
+
+/* ── заметки ── */
+.n-body{font-size:17px;line-height:22px;letter-spacing:-.022em;white-space:pre-wrap;overflow:hidden;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;word-break:break-word}
+.n-body.dim{color:var(--label-2)}
+
+/* ── напоминания ── */
+.rem-list{display:flex;flex-direction:column;gap:2px}
+.rem-list .rm{display:flex;align-items:center;gap:12px;font-size:17px;line-height:28px;letter-spacing:-.022em;white-space:nowrap;overflow:hidden}
+.rem-list .rm span{overflow:hidden;text-overflow:ellipsis}
+.rem-list .rm i{flex:none;width:20px;height:20px;border-radius:50%;border:2px solid var(--accent)}
+.rm.dim{color:var(--label-2)}.rem-list .rm.dim{font-size:15px;line-height:20px}
+
+/* ── календарь ── */
+.cal-wrap{display:flex;align-items:center;gap:20px}
+.cal-date{flex:none;width:76px;text-align:center}
+.cal-wd{font-size:13px;line-height:16px;font-weight:600;letter-spacing:-.006em;text-transform:uppercase;color:var(--accent)}
+.cal-day{font-size:56px;line-height:60px;font-weight:600;letter-spacing:-.026em;font-variant-numeric:tabular-nums}
+.cal-ev{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;padding-left:20px;box-shadow:-.5px 0 0 var(--label-4)}
+.cal-ev .ev{position:relative;padding-left:12px;min-width:0}
+.cal-ev .ev::before{content:"";position:absolute;left:0;top:1px;bottom:1px;width:3px;border-radius:1.5px;background:var(--accent)}
+.cal-ev .ev b{display:block;font-size:11px;line-height:13px;font-weight:500;letter-spacing:.006em;font-variant-numeric:tabular-nums;color:var(--label-2)}
+.cal-ev .ev span{display:block;font-size:15px;line-height:20px;font-weight:500;letter-spacing:-.016em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cal-ev .ev.dim{padding:0;color:var(--label-2)}.cal-ev .ev.dim::before{display:none}
+.cal-ev .ev.dim span{font-weight:400}
+
+/* ── AirPods ── */
+.p-wrap{display:flex;align-items:center;gap:20px}
+.p-ico{position:relative;width:64px;height:64px;flex:none;display:flex;align-items:center;justify-content:center;color:var(--label)}
+.p-ico span{width:48px;height:48px;display:block;position:relative;z-index:1}.p-ico span svg{width:100%;height:100%;display:block}
+.p-ripple{position:absolute;inset:6px;border-radius:50%;border:2px solid var(--accent);opacity:0}
+.p-info{flex:1;min-width:0}
+.p-name{font-size:15px;line-height:20px;font-weight:600;letter-spacing:-.016em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p-bats{display:flex;gap:16px;margin-top:8px}.pb{text-align:center}
+.ring.xs{width:48px;height:48px}.ring.xs circle{stroke-width:9}.ring.xs .g-val{font-size:13px;line-height:16px;letter-spacing:-.006em}
+.pb .g-lbl{margin-top:4px;font-size:11px;line-height:13px;letter-spacing:.006em}
+.page[data-page=airpods].pop .p-ico span{animation:podIn .75s cubic-bezier(.2,1.5,.35,1) both}
+.page[data-page=airpods].pop .p-ripple{animation:podRipple 1.4s ease-out .15s 2}
+.page[data-page=airpods].pop .p-name{animation:podFade .5s .15s both}
+.page[data-page=airpods].pop .pb{animation:podFade .5s .3s both}
+@keyframes podIn{from{transform:scale(.3) rotate(-14deg);opacity:0}to{transform:none;opacity:1}}
+@keyframes podRipple{from{transform:scale(.7);opacity:.8}to{transform:scale(1.6);opacity:0}}
+@keyframes podFade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* ── page control ── */
+.dots{position:absolute;bottom:12px;left:0;right:0;display:flex;justify-content:center}
+.dot{all:unset;width:14px;height:14px;cursor:pointer;position:relative}
+.dot::after{content:"";position:absolute;left:4px;top:4px;width:6px;height:6px;border-radius:50%;background:var(--label-3);transition:background .25s,transform .25s}
+.dot.on::after{background:var(--label)}
+.dot:hover::after{transform:scale(1.2)}
+
+@supports (corner-shape:squircle){.art,.btn{corner-shape:squircle}.btn.rnd{corner-shape:round}}
+@media (prefers-reduced-motion:reduce){.wave i,.p-ripple,.page[data-page=timer].done .t-big{animation:none!important}.page,.art,.dot::after,.di-layer{transition-duration:.01s}}
+
+/* Apple Apps launcher */
+.desk-launch{position:absolute;right:14px;bottom:9px;width:25px;height:25px;border:0;border-radius:8px;background:rgba(255,255,255,.10);color:#fff;font-size:17px;cursor:pointer}
+.desk-launch:hover{background:rgba(255,255,255,.22)}
